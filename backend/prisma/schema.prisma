@@ -1,0 +1,94 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Enums are not supported in SQLite, using String with constraints instead
+
+model User {
+  id               Int       @id @default(autoincrement())
+  email            String    @unique
+  username         String    @unique
+  hashedPassword   String    @map("hashed_password")
+  fullName         String?   @map("full_name")
+  isActive         Boolean   @default(true) @map("is_active")
+  isSuperuser      Boolean   @default(false) @map("is_superuser")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  // Relationships
+  trades           Trade[]
+  accounts         Account[]
+
+  @@map("users")
+}
+
+model Account {
+  id          Int       @id @default(autoincrement())
+  name        String
+  firm        String
+  accountType String    @map("account_type") // FUNDED, CHALLENGE, DEMO
+  balance     Float     @default(0.0)
+  currency    String    @default("USD")
+  status      String    @default("ACTIVE") // ACTIVE, PAUSED, CLOSED
+  userId      Int       @map("user_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  // Relationships
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trades      Trade[]
+
+  @@map("accounts")
+}
+
+model Trade {
+  id           Int       @id @default(autoincrement())
+  userId       Int       @map("user_id")
+  accountId    Int?      @map("account_id")
+  
+  // Trade details
+  symbol       String
+  strategy     String?
+  side         String    // LONG, SHORT
+  quantity     Float
+  
+  // Prices
+  entryPrice   Float     @map("entry_price")
+  exitPrice    Float?    @map("exit_price")
+  
+  // Times
+  entryTime    DateTime  @map("entry_time")
+  exitTime     DateTime? @map("exit_time")
+  
+  // Risk management
+  stopLoss     Float?    @map("stop_loss")
+  takeProfit   Float?    @map("take_profit")
+  
+  // P&L
+  commission   Float     @default(0.0)
+  fees         Float     @default(0.0)
+  netPnl       Float?    @map("net_pnl")
+  grossPnl     Float?    @map("gross_pnl")
+  
+  // Status and notes
+  status       String    @default("OPEN") // OPEN, CLOSED, PENDING
+  notes        String?
+  
+  // Timestamps
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  // Relationships
+  owner        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account      Account?    @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@map("trades")
+}
